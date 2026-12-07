@@ -22,6 +22,7 @@
 #include "stm32f4xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "uart_ex.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -58,7 +59,7 @@
 extern TIM_HandleTypeDef htim10;
 extern UART_HandleTypeDef huart3;
 /* USER CODE BEGIN EV */
-
+extern UART_Ex_t uart3;
 /* USER CODE END EV */
 
 /******************************************************************************/
@@ -219,6 +220,34 @@ void TIM1_UP_TIM10_IRQHandler(void)
 void USART3_IRQHandler(void)
 {
   /* USER CODE BEGIN USART3_IRQn 0 */
+   // Her bir veri geldiginde MCU buraya dallanacak.
+
+	if(__HAL_UART_GET_FLAG(uart3.huart,UART_FLAG_RXNE))
+	{
+		// veri gelmisse interrupt olusmus demektir.
+		uint8_t ch = (uint8_t)(huart3.Instance->DR);// veri geliyorsa da gidiyorsa da data registerina yazilir
+		Circular_Buffer_Enqueue(uart3.cbIn, ch);
+	}
+	// TXE bayragi DR bos oldugu surece hep 1'dir; bu yuzden TX kesmesinin gercekten
+	// acik olup olmadigina da bak. Yoksa RXNE yuzunden girilen ISR, TX kesmesi kapaliyken
+	// UARTx_Write()'in ayni buffer'dan okudugu anda araya girip tail'i bozabilir.
+	if(__HAL_UART_GET_FLAG(uart3.huart,UART_FLAG_TXE) &&
+	   __HAL_UART_GET_IT_SOURCE(uart3.huart,UART_IT_TXE))
+	{
+		if(!Circular_Buffer_Is_Empty(uart3.cbOut))
+		{
+			uint8_t ch;
+			if(Circular_Buffer_Dequeue(uart3.cbOut,&ch))
+			{
+				uart3.huart->Instance->DR = ch;
+			}
+		}
+		else
+		{
+			__HAL_UART_DISABLE_IT(uart3.huart,UART_IT_TXE);
+		}
+	}
+
 
   /* USER CODE END USART3_IRQn 0 */
   HAL_UART_IRQHandler(&huart3);

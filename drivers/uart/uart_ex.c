@@ -24,6 +24,15 @@ void UARTx_Initilalization(UART_Ex_t *uart,UART_HandleTypeDef *huart,Circular_Bu
 
 }
 
+uint8_t UARTx_Get_Char(UART_Ex_t *uart, uint8_t *data)
+{
+	if(Circular_Buffer_Is_Empty(uart->cbIn))
+		return 0;
+
+
+	return Circular_Buffer_Dequeue(uart->cbIn, data)== 1;
+
+}
 
 void UARTx_Write(UART_Ex_t *uart , char ch)
 {

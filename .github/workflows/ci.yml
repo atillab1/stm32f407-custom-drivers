@@ -27,7 +27,7 @@ jobs:
           --error-exitcode=1 --inline-suppr -q
           --suppress=missingIncludeSystem --suppress='*:STM_Project_001/Drivers/*'
           -DSTM32F407xx -DUSE_HAL_DRIVER
-          -Idrivers/io -Idrivers/adc -Idrivers/circular_buffer -Idrivers/uart -Idrivers/lcd_2x16
+          -Idrivers/io -Idrivers/adc -Idrivers/circular_buffer -Idrivers/uart -Idrivers/lcd_2x16 -Idrivers/nextion_hmi
           -ISTM_Project_001/Core/Inc -ISTM_Project_001/Drivers/STM32F4xx_HAL_Driver/Inc
           -ISTM_Project_001/Drivers/CMSIS/Device/ST/STM32F4xx/Include -ISTM_Project_001/Drivers/CMSIS/Include
           drivers/
@@ -55,6 +55,7 @@ jobs:
           - 013_LP_Sleep_Mode
           - 014_LP_Stop_Mode
           - 015_LP_Standby_Mode
+          - 017_HMI_Display_Control
           - 022_Software_Timer
     steps:
       - uses: actions/checkout@v4

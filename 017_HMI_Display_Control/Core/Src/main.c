@@ -21,7 +21,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "software_timer.h"
+#include "uart_ex.h"
+#include "HMI_Display_Control.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -40,11 +42,18 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
+UART_HandleTypeDef huart3;
 TIM_HandleTypeDef htim10;
 
-UART_HandleTypeDef huart3;
-
 /* USER CODE BEGIN PV */
+UART_Ex_t uart3;
+Circular_Buffer_t uartCbIn;
+Circular_Buffer_t uartCbOut;
+
+Nextion_t nextion;
+
+STimer_t sTime_1s;
+uint8_t sec, min, hour;
 
 /* USER CODE END PV */
 
@@ -59,6 +68,7 @@ static void MX_USART3_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
 
 /* USER CODE END 0 */
 
@@ -95,6 +105,14 @@ int main(void)
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
 
+ Software_Timer_Init(&htim10);
+ Software_Timer_Set_Time(&sTime_1s, 1000);
+
+UARTx_Initilalization(&uart3, &huart3, &uartCbIn, &uartCbOut);
+
+Nextion_Init(&nextion, &uart3);
+
+Nextion_Send_Text(&nextion, "g0", "Hello!World");
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -104,6 +122,102 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  Nextion_Process(&nextion);
+
+	  if(nextion.newData)
+	  {
+		  static uint8_t ledsState = 0;
+
+		  if(nextion.touchEvent.eventType==1)// push ya da press islemi avr mi
+		  {
+			  switch(nextion.touchEvent.componentID)
+			  {
+			  case 2:
+				  // buton 1
+				  HAL_GPIO_TogglePin(GPIOD, GPIO_PIN_12);
+				  if(HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_12))
+				  {
+					  ledsState |= 1<<0;// sadece msb ile ilgilen
+				  }
+				  else
+				  {
+					  ledsState &= ~(1<<0);
+				  }
+
+				  break;
+
+			  case 3:
+				  // buton 2
+				  HAL_GPIO_TogglePin(GPIOD, GPIO_PIN_13);
+				  if(HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_13))
+				 {
+				   ledsState |= 1<<1;
+			 }
+				  else
+			 {
+				ledsState &= ~(1<<1);
+			 }
+
+			  	break;
+
+			  case 4:
+				  // buton 3
+				  HAL_GPIO_TogglePin(GPIOD, GPIO_PIN_14);
+				  if(HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_14))
+				  				  {
+				  					  ledsState |= 1<<2;// sadece msb ile ilgilen
+				  				  }
+				  				  else
+				  				  {
+				  					  ledsState &= ~(1<<2);
+				  				  }
+
+			  break;
+
+			  case 5:
+				  // buton 4
+				  HAL_GPIO_TogglePin(GPIOD, GPIO_PIN_15);
+				  if(HAL_GPIO_ReadPin(GPIOD, GPIO_PIN_15))
+				  				  {
+				  					  ledsState |= 1<<3;// sadece msb ile ilgilen
+				  				  }
+				  				  else
+				  				  {
+				  					  ledsState &= ~(1<<3);
+				  				  }
+
+			   break;
+
+			  }
+		  }
+
+		  Nextion_Send_Value(&nextion, "va0", (ledsState & 0xFF));
+
+		  nextion.newData = false;
+	  }
+
+	  if(Software_Timer_Check_Elapsed_Time(&sTime_1s))
+	  		  {
+	  			  sec++;
+	  			  if(sec >= 60)
+	  			  {
+	  				  sec = 0;
+	  				  min++;
+	  				  if(min >= 60)
+	  				  {
+	  					  min = 0;
+	  					  hour++;
+	  					  if(hour >= 24)
+	  					  {
+	  						  hour = 0;
+	  					  }
+	  				  }
+	  			  }
+	  			 Nextion_Send_Value(&nextion, "n0", sec);
+	  			Nextion_Send_Value(&nextion, "n1", min);
+	  			Nextion_Send_Value(&nextion, "n2", hour);
+	  			  Software_Timer_Set_Time(&sTime_1s, 1000);
+	  		  }
   }
   /* USER CODE END 3 */
 }
@@ -196,7 +310,7 @@ static void MX_USART3_UART_Init(void)
 
   /* USER CODE END USART3_Init 1 */
   huart3.Instance = USART3;
-  huart3.Init.BaudRate = 9600;
+  huart3.Init.BaudRate = 115200;
   huart3.Init.WordLength = UART_WORDLENGTH_8B;
   huart3.Init.StopBits = UART_STOPBITS_1;
   huart3.Init.Parity = UART_PARITY_NONE;
