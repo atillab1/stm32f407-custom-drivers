@@ -6,6 +6,8 @@
  */
 
 #include "HMI_Display_Control.h"
+#include <stdio.h>
+#include <string.h>
 
 void Nextion_Init 	 (Nextion_t *nextion,UART_Ex_t *uart)
 {
@@ -18,8 +20,8 @@ void Nextion_Init 	 (Nextion_t *nextion,UART_Ex_t *uart)
 
 static bool Nextion_Is_Message_Complete(Nextion_t *nextion)
 {
-if(nextion->rxBufferIndex < 7)
-	return false;
+	if(nextion->rxBufferIndex < 7)
+		return false;
 
 	return (nextion->nextionRxBuffer[nextion->rxBufferIndex - 1] == 0xFF &&
 			nextion->nextionRxBuffer[nextion->rxBufferIndex - 2] == 0xFF &&
