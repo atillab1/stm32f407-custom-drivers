@@ -112,7 +112,7 @@ UARTx_Initilalization(&uart3, &huart3, &uartCbIn, &uartCbOut);
 
 Nextion_Init(&nextion, &uart3);
 
-Nextion_Send_Text(&nextion, "go", "Hello!World");
+Nextion_Send_Text(&nextion, "g0", "Hello!World");
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -214,8 +214,8 @@ Nextion_Send_Text(&nextion, "go", "Hello!World");
 	  				  }
 	  			  }
 	  			 Nextion_Send_Value(&nextion, "n0", sec);
-	  			Nextion_Send_Value(&nextion, "n0", min);
-	  			Nextion_Send_Value(&nextion, "n0", hour);
+	  			Nextion_Send_Value(&nextion, "n1", min);
+	  			Nextion_Send_Value(&nextion, "n2", hour);
 	  			  Software_Timer_Set_Time(&sTime_1s, 1000);
 	  		  }
   }
