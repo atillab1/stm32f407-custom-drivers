@@ -23,8 +23,8 @@ default is 9600). Connect GND between the board and the display.
 |---|---|---|
 | Buttons | 2, 3, 4, 5 | Toggle PD12, PD13, PD14, PD15 on press (Send Component ID on **Touch Press Event**) |
 | `va0` | – | LED state as a bit mask: bit 0 = PD12 … bit 3 = PD15 |
-| `n0` | – | Clock value, sent once per second |
-| `go` | – | Text component; shows `Hello!World` at start-up |
+| `n0`, `n1`, `n2` | – | Seconds, minutes, hours; sent once per second |
+| `g0` | – | Scrolling text; shows `Hello!World` at start-up |
 
 ## How it works
 
