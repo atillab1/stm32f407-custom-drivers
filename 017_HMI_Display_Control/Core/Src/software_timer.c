@@ -64,9 +64,9 @@ void Software_Timer_Stop(STimer_t *sTimer)
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
 
-	if(htim->Instance == TIM14)
+	if(htim->Instance == TIM10)
 	{
-		 // 1ms 1 kesme
+		 // 1ms 1 kesme (017: TIM10, 16 MHz / 16 / 1000)
 		msTick++;
 	}
 
