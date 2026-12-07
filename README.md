@@ -12,10 +12,10 @@ and the STM32Cube HAL.
 - `001_TIMER_External_Trigger_Mode/` … `022_Software_Timer/` — one small CubeIDE project per peripheral
   feature, each with its own README.
 - [`drivers/`](drivers/) — our own driver library: GPIO with debounce, ADC with DMA, a circular
-  buffer, an interrupt-driven UART and a 2x16 I2C LCD.
+  buffer, an interrupt-driven UART, a 2x16 I2C LCD and a Nextion HMI display.
 - [`tests/`](tests/) — host-side unit tests for the hardware-independent code.
 
-Every push is checked by CI: unit tests, static analysis and a firmware build of all seventeen projects.
+Every push is checked by CI: unit tests, static analysis and a firmware build of all eighteen projects.
 
 ## Hardware
 
@@ -26,6 +26,7 @@ Every push is checked by CI: unit tests, static analysis and a firmware build of
 | System clock | `STM_Project_001`: HSI 16 MHz → PLL → **168 MHz**. Examples 001–012: HSI **16 MHz**, no PLL. 013–015: HSE 8 MHz → PLL → **168 MHz**. 022: HSE → PLL → **150 MHz** |
 | On-board I/O used | User button on **PA0**; LEDs on **PD12** (green), **PD13** (orange), **PD14** (red), **PD15** (blue) |
 | UART (`STM_Project_001`, `009_UART_printf`) | USART3: **PB10** TX, **PB11** RX, 115200 8N1 |
+| Nextion HMI (`017_HMI_Display_Control`) | Nextion display on USART3: **PB10** → display RX, **PB11** ← display TX, 115200 8N1, common GND |
 | LCD (`STM_Project_001`, `010_I2C_2x16_LCD`) | 2x16 LCD with PCF8574 backpack on I2C1: **PB6** SCL, **PB7** SDA, address 0x27 |
 | Accelerometer (`011_SPI_LIS3DSH`) | On-board LIS3DSH on SPI1: **PA5** SCK, **PA6** MISO, **PA7** MOSI, **PE3** CS |
 | USB (`012_USB_OTG_CDC`) | USB OTG FS as a virtual COM port on the **micro-USB** connector (CN5): **PA11** DM, **PA12** DP, **PA9** VBUS |
@@ -43,7 +44,8 @@ Every push is checked by CI: unit tests, static analysis and a firmware build of
 │   ├── adc/                  ADC1 + DMA, averaging, VDDA and temperature
 │   ├── circular_buffer/      ISR-safe single-producer/single-consumer byte queue
 │   ├── uart/                 interrupt-driven UART on two circular buffers, printf
-│   └── lcd_2x16/             2x16 character LCD over an I2C (PCF8574) backpack
+│   ├── lcd_2x16/             2x16 character LCD over an I2C (PCF8574) backpack
+│   └── nextion_hmi/          Nextion HMI display: touch events in, commands out
 ├── tests/                    host-side unit tests (make -C tests)
 ├── tools/                    command-line build of the CubeIDE projects
 └── .github/workflows/        CI
@@ -51,8 +53,8 @@ Every push is checked by CI: unit tests, static analysis and a firmware build of
 
 The repository root is not a CubeIDE project. Every project sits in its own folder and keeps its
 own copy of the drivers it uses, so each one builds on its own: `STM_Project_001` under
-`Core/MyProject_Drivers`, `009_UART_printf`, `010_I2C_2x16_LCD`, `011_SPI_LIS3DSH` and `022_Software_Timer` in `Core/Inc` and `Core/Src`.
-`drivers/` holds the library version of the GPIO, ADC, circular buffer, UART and LCD drivers.
+`Core/MyProject_Drivers`, `009_UART_printf`, `010_I2C_2x16_LCD`, `011_SPI_LIS3DSH`, `017_HMI_Display_Control` and `022_Software_Timer` in `Core/Inc` and `Core/Src`.
+`drivers/` holds the library version of the GPIO, ADC, circular buffer, UART, LCD and Nextion HMI drivers.
 
 ## Main application
 
@@ -86,6 +88,7 @@ sensor, VREFINT and VBAT; the LCD then shows the potentiometer position and the 
 | [`circular_buffer`](drivers/circular_buffer/) | none | Fixed-size byte FIFO for one ISR and one main-loop user, unit tested on the host |
 | [`uart`](drivers/uart/) | HAL UART, `circular_buffer` | RX and TX through interrupts and two circular buffers; `printf`-style output |
 | [`lcd_2x16`](drivers/lcd_2x16/) | HAL I2C | HD44780 2x16 LCD through a PCF8574 backpack in 4-bit mode; strings, `printf`, scrolling |
+| [`nextion_hmi`](drivers/nextion_hmi/) | `uart` | Nextion display: parses touch events, sends `.val`, `.txt` and raw commands |
 
 The API of each driver is described in [`drivers/README.md`](drivers/README.md).
 
@@ -108,6 +111,7 @@ The API of each driver is described in [`drivers/README.md`](drivers/README.md).
 | 013 | [`013_LP_Sleep_Mode`](013_LP_Sleep_Mode/) | PWR, Sleep mode (WFE), EXTI0 (PA0) | Blinks for 10 s, sleeps, wakes on the user button |
 | 014 | [`014_LP_Stop_Mode`](014_LP_Stop_Mode/) | PWR, Stop mode (WFI), EXTI0 (PA0) | Same as 013 in Stop mode; restores the system clock after wake-up |
 | 015 | [`015_LP_Standby_Mode`](015_LP_Standby_Mode/) | PWR, Standby mode | Blinks for 10 s, then enters Standby (RAM is lost, wake-up restarts the program) |
+| 017 | [`017_HMI_Display_Control`](017_HMI_Display_Control/) | USART3 interrupts (PB10, PB11), TIM10 1 ms tick | Nextion touch buttons toggle the four LEDs; the board sends the LED state and a clock back to the display |
 | 022 | [`022_Software_Timer`](022_Software_Timer/) | TIM14 update interrupt, 1 ms tick | Software timer library; four LEDs on 1, 2, 4 and 8 s timers and a seconds/minutes/hours clock |
 
 ## Getting started

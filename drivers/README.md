@@ -13,8 +13,9 @@ improved inside a project, copy the change here too, so this folder always has t
 | [`io`](io/) | `STM_Project_001/Core/MyProject_Drivers/IO_Drivers` | HAL GPIO, pin labels from the project's `main.h` |
 | [`adc`](adc/) | `STM_Project_001/Core/MyProject_Drivers/ADC_Drivers` | HAL ADC + DMA, LL ADC helper macros |
 | [`circular_buffer`](circular_buffer/) | `009_UART_printf/Core`, `STM_Project_001/Core/MyProject_Drivers/Circular_Buffer_Drivers` | standard C only |
-| [`uart`](uart/) | `009_UART_printf/Core`, `STM_Project_001/Core/MyProject_Drivers/UART_Drivers` | HAL UART, `circular_buffer` |
+| [`uart`](uart/) | `009_UART_printf/Core`, `017_HMI_Display_Control/Core`, `STM_Project_001/Core/MyProject_Drivers/UART_Drivers` | HAL UART, `circular_buffer` |
 | [`lcd_2x16`](lcd_2x16/) | `010_I2C_2x16_LCD/Core`, `STM_Project_001/Core/MyProject_Drivers/LCD_I2C_Drivers` | HAL I2C |
+| [`nextion_hmi`](nextion_hmi/) | `017_HMI_Display_Control/Core` | `uart` |
 
 ## io
 
@@ -82,6 +83,7 @@ one for bytes waiting to be sent.
 | Function | Purpose |
 |---|---|
 | `UARTx_Initilalization(uart, huart, cbIn, cbOut)` | Bind the HAL handle and buffers, enable the RX interrupt |
+| `UARTx_Get_Char(uart, &data)` | Take one received byte from `cbIn`; returns 1 if there was one, 0 if `cbIn` is empty |
 | `UARTx_Write(uart, ch)` | Queue one character for sending |
 | `UARTx_Put_String(uart, str)` | Queue a string |
 | `UARTx_Printf(uart, fmt, ...)` | Format up to 255 characters and queue them |
@@ -125,6 +127,28 @@ The state lives in `LCD_t`: the I2C handle, the address (`LCD_I2C_DEVICE_ADDRESS
 
 `%f` in `LCD_Printf()` needs float support in newlib-nano: **Project → Properties → C/C++ Build →
 Settings → MCU Settings → Use float with printf from newlib-nano**.
+
+## nextion_hmi
+
+Talks to a Nextion HMI display through the `uart` driver. The state lives in `Nextion_t`: the
+`UART_Ex_t` it uses, a 64-byte receive buffer and the last touch event.
+
+Every Nextion message ends with three `0xFF` bytes. `Nextion_Process()` reads all received bytes
+with `UARTx_Get_Char()` and, once a message of at least 7 bytes ends in `FF FF FF`, copies its
+first four bytes into `touchEvent` (`eventCode`, `pageID`, `componentID`, `eventType`) and sets
+`newData`. A touch event from the display is `0x65 page component event FF FF FF`, where `event`
+is 1 for press and 0 for release. If the buffer fills up without a terminator it is cleared.
+
+| Function | Purpose |
+|---|---|
+| `Nextion_Init(nextion, uart)` | Bind the UART and clear the buffer and the last event |
+| `Nextion_Process(nextion)` | Parse received bytes; call every loop, then check `nextion.newData` |
+| `Nextion_Send_Value(nextion, "n0", value)` | Send `n0.val=value` |
+| `Nextion_Send_Text(nextion, "t0", "text")` | Send `t0.txt="text"` (up to about 90 characters) |
+| `Nextion_Send_Command(nextion, cmd)` | Send any command followed by `FF FF FF` |
+
+The application clears `newData` after it has handled the event. Turn on **Send Component ID**
+for a touch event in the Nextion Editor, otherwise the display sends nothing when it is touched.
 
 ## Adding a driver to a CubeIDE project
 
